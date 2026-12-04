@@ -1,22 +1,63 @@
 import { Link } from "../Link";
-import Typography from "@mui/material/Typography";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
-const TermsLabel = () => {
+export type PolicyLinkTarget = { path: string; language: string };
+
+export type PolicyLinks = {
+  privacyPolicy?: PolicyLinkTarget | null;
+  cookiePolicy?: PolicyLinkTarget | null;
+  shopTerms?: PolicyLinkTarget | null;
+};
+
+export function PolicyLink({
+  policy,
+  children,
+  target,
+  capitalize,
+}: {
+  policy?: PolicyLinkTarget | null;
+  children: ReactNode;
+  target?: string;
+  capitalize?: boolean;
+}) {
+  const locale = useLocale();
+  if (!policy) return children;
+
+  const fallback = policy.language !== locale;
+  const languageName = fallback
+    ? new Intl.DisplayNames(locale, { type: "language" }).of(policy.language)
+    : null;
+
+  return (
+    <Link
+      href={policy.path}
+      locale={fallback ? policy.language : undefined}
+      hrefLang={policy.language}
+      target={target}
+      sx={capitalize ? { textTransform: "capitalize" } : undefined}
+    >
+      {children}
+      {languageName ? ` (${languageName})` : ""}
+    </Link>
+  );
+}
+
+const TermsLabel = ({ policyLinks }: { policyLinks?: PolicyLinks }) => {
   const t = useTranslations("contact.form");
 
   return (
     <>
       {t.rich("terms.label", {
         linkPrivacy: (chunks) => (
-          <Link href="/privacy-policy" sx={{ textTransform: "capitalize" }}>
+          <PolicyLink policy={policyLinks?.privacyPolicy} capitalize>
             {chunks}
-          </Link>
+          </PolicyLink>
         ),
         linkCookies: (chunks) => (
-          <Link href="/cookies-policy" sx={{ textTransform: "capitalize" }}>
+          <PolicyLink policy={policyLinks?.cookiePolicy} capitalize>
             {chunks}
-          </Link>
+          </PolicyLink>
         ),
       })}
     </>
