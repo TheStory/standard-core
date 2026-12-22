@@ -38,40 +38,43 @@ const Pagination = ({
       size="large"
       showFirstButton
       showLastButton
-      renderItem={(item) => (
-        <PaginationItem
-          className="pagination-item"
-          component={Link}
-          href={createUrlWithQueryParams({ page: item.page ?? 1 })}
-          slots={{
-            first: (props) => <SkipPreviousIcon {...props} />,
-            last: (props) => <SkipNextIcon {...props} />,
-          }}
-          {...item}
-          onClick={(e) => {
-            if (scrollToId) {
-              const el = document.getElementById(scrollToId);
-              if (el) {
-                e.preventDefault();
-                const y =
-                  el.getBoundingClientRect().top +
-                  window.scrollY -
-                  scrollOffset;
+      renderItem={(item) => {
+        const itemProps = {
+          ...item,
+          className: "pagination-item",
+          slots: { first: SkipPreviousIcon, last: SkipNextIcon },
+        };
+        if (item.disabled || item.page === null) {
+          return <PaginationItem {...itemProps} />;
+        }
 
-                const nextUrl = createUrlWithQueryParams({
-                  page: item.page ?? 1,
-                });
-                window.scrollTo({ top: y, behavior: "smooth" });
+        const href = createUrlWithQueryParams({ page: item.page });
+        return (
+          <PaginationItem
+            {...itemProps}
+            component={Link}
+            href={href}
+            onClick={(e) => {
+              if (scrollToId) {
+                const el = document.getElementById(scrollToId);
+                if (el) {
+                  e.preventDefault();
+                  const y =
+                    el.getBoundingClientRect().top +
+                    window.scrollY -
+                    scrollOffset;
+                  window.scrollTo({ top: y, behavior: "smooth" });
 
-                setTimeout(() => {
-                  router.push(nextUrl as any, { scroll: false });
-                  onIsScrolledChange?.(true);
-                }, 500);
+                  setTimeout(() => {
+                    router.push(href as any, { scroll: false });
+                    onIsScrolledChange?.(true);
+                  }, 500);
+                }
               }
-            }
-          }}
-        />
-      )}
+            }}
+          />
+        );
+      }}
     />
   );
 };
